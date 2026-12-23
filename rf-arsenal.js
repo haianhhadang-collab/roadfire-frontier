@@ -1,8 +1,8 @@
-// V45.17: Special weapons ("Arsenal") for Roadfire Frontier.
+// V45.17/V45.18: Special weapons ("Arsenal") for Roadfire Frontier.
 // Weapon crates roll toward the car on the road, and a correct word-gate answer also gives one.
 // Specials fire together with the main gun (they use no bullets or rockets) while charges last:
 //   🚀 homing missile · ✨ seeker rounds · 💥 cluster bomb · 🔥 fire shell · ❄️ ice shell.
-// Projectiles home on hostile vehicles only (never civilians or allies). Uses RF_HOOK4515.
+// Projectiles home on hostile vehicles only (never civilians or allies). Uses RF_HOOK4515. V45.18: some enemies ahead get specials and fire them back at the player.
 (function () {
   'use strict';
   const H = () => window.RF_HOOK4515;
@@ -19,7 +19,7 @@
   const ORDER = ['missile', 'seeker', 'cluster', 'flame', 'ice'];
   const HOSTILE = new Set(['enemy', 'rear', 'truck', 'boss', 'heli']);
   const name = t => W[t].icon + ' ' + L(W[t].vi, W[t].en);
-  const A = { on: false, inv: {}, cur: null, cool: 0, crate: null, crateCool: 6, proj: [], bomblets: [], patches: [], frost: [], flash: 0, clock: 0 };
+  const A = { ai: true, eproj: [], aiClock: 12, pBurn: 0, pFreeze: 0, on: false, inv: {}, cur: null, cool: 0, crate: null, crateCool: 6, proj: [], bomblets: [], patches: [], frost: [], flash: 0, clock: 0 };
   const hostile = o => o && !o.dead && HOSTILE.has(o.type) && !o.ally220;
 
   function foes() { const h = H(); return h ? h.objects().filter(hostile) : []; }
@@ -119,8 +119,51 @@
       }
       if (o.freeze4517 > 0) { o.freeze4517 -= dt; if (o.freeze4517 <= 0) thaw(o); }
     }
+    if (A.ai && armed) aiTick(dt, h, sp);
     crates(dt, h, sp, armed);
     chip(false);
+  }
+
+  // ---------- AI enemies with specials (V45.18) ----------
+  // From time to time an enemy ahead gets a special (red badge over the car) and fires it back at the
+  // player. Damage is kept small; ice only slows the car for a moment, fire burns for about 2 s.
+  const AI_HIT = { missile: 9, seeker: 2.5, cluster: 3, flame: 4, ice: 3 };
+  function aiTick(dt, h, sp) {
+    A.aiClock -= dt;
+    if (A.aiClock <= 0) {
+      A.aiClock = rnd(13, 19);
+      const pool = foes().filter(o => o.z > 15 && o.z < 85 && !o.sp4518);
+      const o = pool[Math.floor(Math.random() * pool.length)];
+      if (o) o.sp4518 = { type: ORDER[Math.floor(Math.random() * ORDER.length)], n: 2, next: A.clock + 1.2 };
+      else A.aiClock = 3;
+    }
+    for (const o of foes()) {
+      const it = o.sp4518; if (!it) continue;
+      if (o.z < 6 || o.z > 90 || A.clock < it.next) continue;
+      const offs = it.type === 'seeker' ? [-1, 0, 1] : [0];
+      for (const off of offs) A.eproj.push({ type: it.type, x: o.x + off * .4, z: o.z - 2.4, vx: off * 2, vz: sp - 40, life: 3, y: 1, enemy: true });
+      try { h.sound(it.type === 'missile' || it.type === 'cluster' ? 'rocket' : 'gun', o.z, clampN((o.x - h.x) / 10, -1, 1)); } catch (_) {}
+      it.n--; it.next = A.clock + 2.6; if (it.n <= 0) o.sp4518 = null;
+    }
+    for (const p of A.eproj) {
+      p.life -= dt;
+      const want = clampN((h.x - p.x) / Math.max(.15, p.z / 40), -14, 14);
+      p.vx += clampN(want - p.vx, -40 * dt, 40 * dt);
+      p.x += p.vx * dt; p.z += (p.vz - sp) * dt;
+      if (Math.abs(p.z) < 2.2 && Math.abs(p.x - h.x) < 1.35) { aiHit(p, h); p.life = -1; continue; }
+      if (p.z < -4) { if (p.type === 'cluster') aiHit(p, h, true); p.life = -1; }
+    }
+    A.eproj = A.eproj.filter(p => p.life > 0);
+    if (A.pBurn > 0) { A.pBurn -= dt; A.pBurnAcc = (A.pBurnAcc || 0) + dt * 2; if (A.pBurnAcc >= 1) { A.pBurnAcc -= 1; try { h.hurtPlayer(1, 0); } catch (_) {} } }
+    if (A.pFreeze > 0) { A.pFreeze -= dt; h.speed = h.speed * Math.pow(.55, dt); }
+  }
+  function aiHit(p, h, nearMiss) {
+    const side = Math.sign(p.x - h.x) || 1;
+    if (!nearMiss) try { h.hurtPlayer(AI_HIT[p.type], side); } catch (_) {}
+    boom(p.x, p.z, p.type === 'ice' ? 'blue' : 'orange', p.type === 'missile' ? 16 : 8, p.type === 'missile' || p.type === 'cluster' ? 'rocketBlast' : null);
+    if (p.type === 'cluster') for (let i = 0; i < 4; i++) setTimeout(() => { try { const hh = H(); if (hh.state === 'playing') { if (Math.random() < .5) hh.hurtPlayer(1.5, side); hh.burst(hh.x + rnd(-2.5, 2.5), rnd(-1, 3), hh.C ? 'orange' : 'orange', 8); } } catch (_) {} }, 90 * (i + 1));
+    if (p.type === 'flame') A.pBurn = Math.max(A.pBurn, 2);
+    if (p.type === 'ice') { A.pFreeze = Math.max(A.pFreeze, 1.3); A.frost.push({ x: h.x, z: 1, life: .7, max: .7 }); }
   }
 
   // ---------- crates ----------
@@ -207,11 +250,22 @@
         for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; c.beginPath(); c.moveTo(q[0][0] + Math.cos(a) * q[1] * .4, q[0][1] + Math.sin(a) * q[1] * .4); c.lineTo(q[0][0] + Math.cos(a) * q[1], q[0][1] + Math.sin(a) * q[1]); c.stroke(); }
       }
     }
-    for (const p of A.proj) {
+    for (const o of foes()) if (o.sp4518) {
+      const q = size(o.x, 2.4 + Math.sin(t * .008) * .1, o.z, .55); if (!q) continue;
+      const r = Math.max(7, Math.min(40, q[1]));
+      c.fillStyle = 'rgba(120,20,20,.88)'; c.beginPath(); c.arc(q[0][0], q[0][1], r, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#ff6a50'; c.lineWidth = Math.max(1.5, r * .12); c.stroke();
+      c.font = Math.round(r * 1.2) + 'px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(W[o.sp4518.type].icon, q[0][0], q[0][1] + r * .05);
+    }
+    if (A.pBurn > 0 || A.pFreeze > 0) {
+      const q = size(h.x, .9, 2.6, 1.3);
+      if (q) { c.fillStyle = A.pFreeze > 0 ? 'rgba(170,225,255,.30)' : 'rgba(255,120,30,.28)'; c.beginPath(); c.arc(q[0][0], q[0][1], q[1], 0, Math.PI * 2); c.fill(); }
+    }
+    for (const p of [...A.proj, ...A.eproj]) {
       const w = W[p.type], q = size(p.x, p.y, p.z, p.type === 'seeker' ? .18 : .32); if (!q) continue;
       const r = Math.max(2, q[1]);
       c.globalAlpha = .55; c.fillStyle = w.color; c.beginPath(); c.arc(q[0][0], q[0][1], r * 2.2, 0, Math.PI * 2); c.fill();
-      const tail = P(p.x - p.vx * .06, p.y, p.z - 2.2);
+      const tail = P(p.x - p.vx * .06, p.y, p.z + (p.enemy ? 2.2 : -2.2));
       if (tail) { c.strokeStyle = p.type === 'missile' ? 'rgba(220,220,215,.6)' : w.color; c.lineWidth = r * 1.2; c.beginPath(); c.moveTo(q[0][0], q[0][1]); c.lineTo(tail[0], tail[1]); c.stroke(); }
       c.globalAlpha = 1; c.fillStyle = p.type === 'ice' ? '#effcff' : p.type === 'flame' ? '#ffe0a0' : '#ffffff';
       c.beginPath(); c.arc(q[0][0], q[0][1], r, 0, Math.PI * 2); c.fill();
@@ -233,10 +287,10 @@
   window.RF_ARSENAL = {
     start() {
       for (const o of (H()?.objects() || [])) if (o.freeze4517 > 0) thaw(o);
-      A.on = true; A.inv = {}; A.cur = null; A.cool = 0; A.crate = null; A.crateCool = 6; A.proj = []; A.bomblets = []; A.patches = []; A.frost = []; A.clock = 0;
+      A.on = true; A.inv = {}; A.cur = null; A.cool = 0; A.crate = null; A.crateCool = 6; A.proj = []; A.bomblets = []; A.patches = []; A.frost = []; A.clock = 0; A.eproj = []; A.aiClock = 12; A.pBurn = 0; A.pFreeze = 0;
       chip(true);
     },
-    end() { A.on = false; A.crate = null; A.proj = []; chip(true); },
+    end() { A.on = false; A.crate = null; A.proj = []; A.eproj = []; chip(true); },
     tick, draw,
     reward() { if (!A.on) return ''; return grant(ORDER[Math.floor(Math.random() * ORDER.length)], false); },
     give: grant, get state() { return A; }, W, ORDER

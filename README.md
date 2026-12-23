@@ -1,9 +1,13 @@
-# ROADFIRE FRONTIER V45.17 – English edition with Word Gates
+# ROADFIRE FRONTIER V45.18 – English edition with Word Gates
 
 Third-person 3D combat driving (WebGL 2 / WebGL 1 / canvas fallback, PWA, no build step). Part of the LIT Education learning-game set.
 
 
-## What is new in V45.17
+
+## What is new in V45.18
+- **Rivals use specials too.** Every so often one enemy gets a special weapon (a red badge with the weapon icon floats over it) and fires it along with its normal shots. Their specials hit softer than yours; ice only slows you for about a second and fire burns for about two seconds.
+
+## V45.17
 - Specials only chase hostile vehicles; they stop on civilian cars and allies without hurting them.
 - **Special weapons.** Weapon crates appear on the road (and a correct word answer gives one too). Drive over a crate to pick it up. Specials fire together with the normal gun, use no ammo, and last for a few shots:
   - 🚀 Homing missile: follows the nearest enemy and explodes.
