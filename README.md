@@ -1,8 +1,12 @@
-# ROADFIRE FRONTIER V45.15 – English edition with Word Gates
+# ROADFIRE FRONTIER V45.16 – English edition with Word Gates
 
 Third-person 3D combat driving (WebGL 2 / WebGL 1 / canvas fallback, PWA, no build step). Part of the LIT Education learning-game set.
 
-## What is new in V45.15
+## What is new in V45.16
+- Fixed: the game could stay stuck on the "Pit stop" pause screen because Resume did nothing when the screen was not ready yet. Resume now restores the graphics by itself, and after 2 s offers a "Reload graphics" button.
+- Every automatic pause says why (window hidden, lost focus, a frame took over 1.5 s, drawing error, game error).
+
+## V45.15
 - The game now opens in **English** by default (the VN / EN buttons still switch language).
 - **Word Gates**, on by default in English. The menu has a **Words** picker next to VN / EN: Off / English / 中文.
 
