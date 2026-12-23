@@ -1,8 +1,19 @@
-# ROADFIRE FRONTIER V45.16 – English edition with Word Gates
+# ROADFIRE FRONTIER V45.17 – English edition with Word Gates
 
 Third-person 3D combat driving (WebGL 2 / WebGL 1 / canvas fallback, PWA, no build step). Part of the LIT Education learning-game set.
 
-## What is new in V45.16
+
+## What is new in V45.17
+- Specials only chase hostile vehicles; they stop on civilian cars and allies without hurting them.
+- **Special weapons.** Weapon crates appear on the road (and a correct word answer gives one too). Drive over a crate to pick it up. Specials fire together with the normal gun, use no ammo, and last for a few shots:
+  - 🚀 Homing missile: follows the nearest enemy and explodes.
+  - ✨ Seeker rounds: a volley of three bullets that bend toward the target.
+  - 💥 Cluster bomb: bursts into several small explosions.
+  - 🔥 Fire shell: sets the enemy on fire (damage over time) and leaves burning ground.
+  - ❄️ Ice shell: freezes the enemy for a few seconds (it drives slowly).
+- The HUD shows the current special and its charges. Tap it, or press **Q**, to switch when you hold more than one.
+
+## V45.16
 - Fixed: the game could stay stuck on the "Pit stop" pause screen because Resume did nothing when the screen was not ready yet. Resume now restores the graphics by itself, and after 2 s offers a "Reload graphics" button.
 - Every automatic pause says why (window hidden, lost focus, a frame took over 1.5 s, drawing error, game error).
 

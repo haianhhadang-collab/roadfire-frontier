@@ -83,7 +83,8 @@
     LIT.answer(w.id, ok);
     if (ok) {
       const before = h.hp; h.hp = h.hp + 10; h.score = h.score + 50;
-      say('✓ ' + meaning + ' · +' + Math.round(h.hp - before) + ' HP · +50', 'ok');
+      let wpn = ''; try { wpn = window.RF_ARSENAL?.reward?.() || ''; } catch (_) {}
+      say('✓ ' + meaning + ' · +' + Math.round(h.hp - before) + ' HP · +50' + (wpn ? ' · ' + wpn : ''), 'ok');
     } else {
       h.speed = h.speed * .8;
       say('✗ ' + tok.w.pic + ' ' + L('chưa đúng. Đúng là ', 'is not it. Answer: ') + meaning, 'bad');
