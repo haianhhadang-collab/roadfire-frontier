@@ -1,10 +1,14 @@
-# ROADFIRE FRONTIER V45.18 – English edition with Word Gates
+# ROADFIRE FRONTIER V45.19 – English edition with Word Gates
 
 Third-person 3D combat driving (WebGL 2 / WebGL 1 / canvas fallback, PWA, no build step). Part of the LIT Education learning-game set.
 
 
 
-## What is new in V45.18
+
+## What is new in V45.19
+- **Landscape on phones.** Starting a race on a phone asks for fullscreen and turns the screen sideways (Android Chrome, installed app). Where the browser cannot turn the screen (iPhone Safari), a "Turn your phone sideways" card pauses the race while the phone is upright; it closes by itself when the phone is turned, or with "Keep portrait".
+
+## V45.18
 - **Rivals use specials too.** Every so often one enemy gets a special weapon (a red badge with the weapon icon floats over it) and fires it along with its normal shots. Their specials hit softer than yours; ice only slows you for about a second and fire burns for about two seconds.
 
 ## V45.17
